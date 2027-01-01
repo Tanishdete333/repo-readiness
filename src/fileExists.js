@@ -1,3 +1,4 @@
+
 const fs = require("fs");
 const path = require("path");
 
@@ -8,11 +9,19 @@ function fileExists(relativePath) {
     return false;
   }
 
-  if (fs.statSync(fullPath).isDirectory()) {
-    return fs.readdirSync(fullPath).length > 0;
+  const stats = fs.statSync(fullPath);
+
+  if (stats.isFile()) {
+    return true;
   }
 
-  return true;
+  if (stats.isDirectory()) {
+    return fs.readdirSync(fullPath).some((entry) =>
+      fileExists(path.join(relativePath, entry))
+    );
+  }
+
+  return false;
 }
 
 module.exports = { fileExists };

@@ -50,6 +50,16 @@ if (!command || command === "help" || args.includes("--help")) {
   const asJson = args.includes("--json");
   const project = detectProject();
   const { score, results } = runChecks(project);
+    const earnedPoints = results.reduce(
+    (sum, result) => sum + result.earnedPoints,
+    0
+  );
+
+  const applicablePoints = results.reduce(
+    (sum, result) => sum + result.possiblePoints,
+    0
+  );
+
   const warnings = [...readmeWarnings(), ...gitignoreWarnings()];
 
   if (asJson) {
@@ -90,7 +100,7 @@ if (!command || command === "help" || args.includes("--help")) {
         console.log(
           YELLOW + "–" + RESET,
           check.name.padEnd(24),
-          "N/A (not yet supported)"
+          "N/A (not applicable to this project)"
         );
         continue;
       }
@@ -117,7 +127,8 @@ if (!command || command === "help" || args.includes("--help")) {
       }
     }
 
-    console.log("\nScore:", score + "/100");
+    console.log(`Points: ${earnedPoints}/${applicablePoints} applicable points`);
+    console.log(`Score: ${score}/100`);
 
     for (const warning of warnings) {
       console.log(YELLOW + "!" + RESET, warning);

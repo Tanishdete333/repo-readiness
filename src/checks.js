@@ -60,7 +60,7 @@ const checks = [
     name: ".gitignore",
     files: [".gitignore"],
     points: 10,
-    fix: "Add a .gitignore so junk files stay out of git.",
+    fix: "Update your .gitignore to exclude missing project-specific files and folders.",
   },
 ];
 
