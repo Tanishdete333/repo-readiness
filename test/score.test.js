@@ -6,6 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 
 const {
+  runChecks,
   assessReadme,
   assessContributing,
   assessSecurity,
@@ -248,4 +249,60 @@ test("pull request template without checklist loses four points", () => {
     assessPullRequestTemplate,
     6
   );
+});
+
+// PROJECT SCORING tests
+
+test("CI is not applicable to Python projects and does not reduce their score", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rr-"));
+  const original = process.cwd();
+
+  try {
+    process.chdir(dir);
+
+    fs.mkdirSync(".github/ISSUE_TEMPLATE", { recursive: true });
+
+    fs.writeFileSync(
+      ".github/ISSUE_TEMPLATE/bug_report.md",
+      `---
+name: Bug report
+about: Report a problem
+title: ''
+labels: bug
+assignees: ''
+---
+
+## Description
+Describe the bug.
+
+## Steps to reproduce
+1. Step one
+
+## Expected behavior
+Describe expected behavior.
+`
+    );
+
+    fs.writeFileSync("README.md", completeReadme);
+    fs.writeFileSync("LICENSE", "MIT License");
+    fs.writeFileSync("CONTRIBUTING.md", completeContributing);
+    fs.writeFileSync("CODE_OF_CONDUCT.md", completeCodeOfConduct);
+    fs.writeFileSync("SECURITY.md", completeSecurity);
+    fs.writeFileSync(
+      ".github/PULL_REQUEST_TEMPLATE.md",
+      completePullRequest
+    );
+    fs.writeFileSync(".gitignore", "node_modules/\n");
+
+    const { score, results } = runChecks({ primary: "python" });
+
+    const ci = results.find((result) => result.check.id === "ci");
+
+    assert.strictEqual(ci.notApplicable, true);
+    assert.strictEqual(ci.possiblePoints, 0);
+    assert.strictEqual(score, 100);
+  } finally {
+    process.chdir(original);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
