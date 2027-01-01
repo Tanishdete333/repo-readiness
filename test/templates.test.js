@@ -1,14 +1,22 @@
+
 const test = require("node:test");
 const assert = require("node:assert");
-const { contributing, readme } = require("../src/templates");
+const {
+  contributing,
+  readme,
+  pullRequestTemplate,
+} = require("../src/templates");
 
 const PLACEHOLDER_TEST = 'echo "Error: no test specified" && exit 1';
 
 test("contributing mentions npm test only when a real test script exists", () => {
   const withTest = contributing({ name: "demo", scripts: { test: "jest" } });
-  const withoutTest = contributing({ name: "demo", scripts: { test: PLACEHOLDER_TEST } });
+  const withoutTest = contributing({
+    name: "demo",
+    scripts: { test: PLACEHOLDER_TEST },
+  });
 
-      assert.ok(withTest.includes("npm test"));
+  assert.ok(withTest.includes("npm test"));
   assert.ok(!withoutTest.includes("npm test"));
 });
 
@@ -23,4 +31,24 @@ test("readme shows Usage only when a dev or start script exists", () => {
 
   assert.ok(withDev.includes("npm run dev"));
   assert.ok(!withoutScripts.includes("## Usage"));
+});
+
+// PULL REQUEST TEMPLATE tests
+
+test("pull request template includes all required sections", () => {
+  const template = pullRequestTemplate();
+
+  assert.ok(template.includes("## Description"));
+  assert.ok(template.includes("## Related Issue"));
+  assert.ok(template.includes("## Testing"));
+  assert.ok(template.includes("## Checklist"));
+});
+
+test("pull request template includes contributor guidance", () => {
+  const template = pullRequestTemplate();
+
+  assert.ok(template.includes("Closes #"));
+  assert.ok(template.includes("Describe how you tested"));
+  assert.ok(template.includes("I have tested my changes."));
+  assert.ok(template.includes("updated the documentation"));
 });

@@ -1,10 +1,18 @@
-## What does this change?
 
+## Description
 
-## How did you test it?
+Describe the changes made in this pull request.
 
+## Related Issue
+
+Closes #
+
+## Testing
+
+Describe how you tested these changes.
 
 ## Checklist
 
-- [ ] I ran the project and it works
-- [ ] I updated the docs if needed
+- [ ] I have tested my changes.
+- [ ] I have updated the documentation if needed.
+- [ ] My changes follow the project's contribution guidelines.

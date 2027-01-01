@@ -1,93 +1,164 @@
+
 function hasRealTest(pkg) {
-  const test = pkg.scripts && pkg.scripts.test;
-  return Boolean(test) && !test.includes("no test specified");
+  const testScript = pkg?.scripts?.test;
+  return Boolean(
+    testScript &&
+    !testScript.includes('echo "Error: no test specified"')
+  );
 }
 
-function contributing(pkg) {
-  const name = pkg.name || "this project";
+function contributing(pkg, project) {
+  const isNode = project
+  ? project.primary === "javascript"
+  : Boolean(pkg);
 
-  const testStep = hasRealTest(pkg)
-    ? "Run the tests: `npm test`"
-    : "There are no tests yet, so adding some is a great first contribution!";
+const isTypeScript = project?.primary === "typescript";
 
   const lines = [
-    `# Contributing to ${name}`,
+    "# Contributing",
     "",
-    "Thanks for your interest in contributing!",
+    "Thank you for considering contributing to this project!",
+    "",
+    "## Getting Started",
+    "",
+    "1. Fork the repository.",
+    "2. Clone your fork.",
+    "3. Create a new branch for your changes.",
     "",
     "## Setup",
     "",
-    "1. Fork and clone the repository.",
-    "2. Install dependencies: `npm install`",
-    `3. ${testStep}`,
-    "",
-    "## Submitting changes",
-    "",
-    "1. Create a branch: `git checkout -b my-change`",
-    "2. Make your change and commit it.",
-    "3. Push your branch and open a pull request.",
-    "",
   ];
+
+  if (isNode || isTypeScript) {
+  lines.push("Install dependencies:", "", "```bash", "npm install", "```", "");
+  }else {
+    lines.push(
+      "Follow the setup instructions for this project's language and tools.",
+      ""
+    );
+  }
+
+  lines.push(
+    "## Making Changes",
+    "",
+    "- Keep changes focused.",
+    "- Follow the existing code style.",
+    "- Add or update tests when appropriate.",
+    "- Update documentation when needed.",
+    "",
+    "## Testing",
+    ""
+  );
+
+  if ((isNode || isTypeScript) && hasRealTest(pkg)) {
+    lines.push("Run the tests:", "", "```bash", "npm test", "```", "");
+  } else {
+    lines.push(
+      "Run the project's relevant tests before submitting your changes.",
+      ""
+    );
+  }
+
+  lines.push(
+    "## Pull Requests",
+    "",
+    "- Explain what your changes do.",
+    "- Link related issues.",
+    "- Describe how you tested your changes.",
+    ""
+  );
 
   return lines.join("\n");
 }
 
-function gitignore() {
+function gitignore(pkg, project) {
+  const isNode = project
+    ? ["javascript", "typescript"].includes(project.primary)
+    : Boolean(pkg);
   const lines = [
-    "node_modules",
-    "",
+    "# Environment",
     ".env",
-    ".env.local",
+    ".env.*",
+    "!.env.example",
     "",
+    "# Logs",
     "*.log",
-    "dist",
-    ".DS_Store",
     "",
+    "# Build output",
+    "dist/",
+    "build/",
+    "",
+    "# Operating systems",
+    ".DS_Store",
+    "Thumbs.db",
+    "",
+    "# Editors",
+    ".vscode/",
+    ".idea/",
   ];
-  return lines.join("\n");
+
+  if (isNode) {
+    lines.push(
+      "",
+      "# Node.js",
+      "node_modules/",
+      "npm-debug.log*",
+      "yarn-debug.log*",
+      "yarn-error.log*"
+    );
+  }
+
+  return lines.join("\n") + "\n";
 }
 
 function security(pkg) {
-  const name = pkg.name || "this project";
-  const lines = [
-    "# Security Policy",
-    "",
-    `If you find a security issue in ${name}, please do not open a public issue.`,
-    "",
-    "Instead, report it privately through the Security tab of this repository on GitHub.",
-    "",
-    "We will respond as soon as we can.",
-    "",
-  ];
-  return lines.join("\n");
+  return `# Security Policy
+
+## Reporting a Vulnerability
+
+Please do not report security vulnerabilities through public issues.
+
+If private vulnerability reporting is enabled, use the repository's GitHub Security tab to report the issue privately.
+
+Include:
+- A description of the vulnerability.
+- Steps to reproduce it.
+- Potential impact.
+- Any suggested fixes.
+
+## Response
+
+The maintainers will review your report and work toward an appropriate resolution.
+`;
 }
 
 function pullRequestTemplate() {
-  const lines = [
-    "## What does this change?",
-    "",
-    "",
-    "## How did you test it?",
-    "",
-    "",
-    "## Checklist",
-    "",
-    "- [ ] I ran the project and it works",
-    "- [ ] I updated the docs if needed",
-    "",
-  ];
-  return lines.join("\n");
+  return `## Description
+
+Describe your changes.
+
+## Related Issue
+
+Closes #
+
+## Testing
+
+Describe how you tested your changes.
+
+## Checklist
+
+- [ ] I have tested my changes.
+- [ ] I have updated the documentation if needed.
+- [ ] My changes follow the project's existing style.
+`;
 }
+
 function license(pkg) {
-  const year = new Date().getFullYear();
-  const author =
-    typeof pkg.author === "string" && pkg.author
-      ? pkg.author
-      : "the project authors";
+  const author = pkg?.author || "Project authors";
 
   return `MIT License
 
-Copyright (c) ${year} ${author}
+Copyright (c) ${new Date().getFullYear()} ${author}
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -101,89 +172,125 @@ copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
 `;
 }
 
-function readme(pkg) {
-  const name = pkg.name || "my-project";
-  const description = pkg.description || "Describe what this project does.";
-  const scripts = pkg.scripts || {};
-  const runScript = scripts.dev
-    ? "npm run dev"
-    : scripts.start
-      ? "npm start"
-      : null;
+function readme(pkg, project) {
+  const isNode = project
+    ? project.primary === "javascript"
+    : Boolean(pkg);
+
+  const isTypeScript = project?.primary === "typescript";
+  const name = pkg?.name || "my-project";
+  const description =
+    pkg?.description || "Describe what this project does.";
 
   const lines = [
     `# ${name}`,
     "",
     description,
     "",
-    "## Install",
-    "",
-    "```bash",
-    "npm install",
-    "```",
+    "## Installation",
     "",
   ];
 
+  if (isNode || isTypeScript) {
+    lines.push("```bash", "npm install", "```", "");
+  } else {
+    lines.push(
+      "Add the installation instructions for this project here.",
+      ""
+    );
+  }
+
+  const runScript = pkg?.scripts?.dev
+    ? "npm run dev"
+    : pkg?.scripts?.start
+      ? "npm start"
+      : null;
+
   if (runScript) {
     lines.push("## Usage", "", "```bash", runScript, "```", "");
+  } else if (!isNode) {
+    lines.push(
+      "## Usage",
+      "",
+      "Add instructions explaining how to use or run this project.",
+      ""
+    );
   }
 
-  if (hasRealTest(pkg)) {
+  if ((isNode || isTypeScript) && hasRealTest(pkg)) {
     lines.push("## Tests", "", "```bash", "npm test", "```", "");
+  } else if (!isNode && !isTypeScript) {
+    lines.push(
+      "## Tests",
+      "",
+      "Add instructions explaining how to run this project's tests.",
+      ""
+    );
   }
 
-  lines.push("## Contributing", "", "See [CONTRIBUTING.md](CONTRIBUTING.md).", "");
+  lines.push(
+    "## Project Details",
+    "",
+    "Add more information about the project, its features, and its structure.",
+    "",
+    "## Contributing",
+    "",
+    "See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.",
+    ""
+  );
 
   return lines.join("\n");
 }
 
 function codeOfConduct(pkg) {
-  const name = pkg.name || "this project";
-  const lines = [
-    "# Code of Conduct",
-    "",
-    `We want ${name} to be a friendly place for everyone.`,
-    "",
-    "## Our standards",
-    "",
-    "- Be respectful and kind.",
-    "- Welcome newcomers and answer questions patiently.",
-    "- Give and accept feedback gracefully.",
-    "- No harassment, insults or discrimination.",
-    "",
-    "## Reporting",
-    "",
-    "If someone is behaving badly, please contact the project maintainers.",
-    "They will review reports and act on them.",
-    "",
-  ];
-  return lines.join("\n");
+  return `# Code of Conduct
+
+## Our Pledge
+
+We are committed to providing a welcoming and inclusive environment for everyone.
+
+## Expected Behavior
+
+- Be respectful and considerate.
+- Accept constructive feedback.
+- Focus on what is best for the community.
+
+## Unacceptable Behavior
+
+- Harassment or discrimination.
+- Personal attacks or insulting comments.
+- Publishing private information without permission.
+
+## Enforcement
+
+Project maintainers are responsible for clarifying and enforcing these standards.
+`;
 }
 
 function bugReport() {
   return `name: Bug report
-description: Something is not working
+description: Report a problem
+title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: textarea
-    id: what-happened
     attributes:
-      label: What happened?
-      description: Describe the bug and what you expected instead.
+      label: Describe the bug
+      description: A clear description of the problem.
     validations:
       required: true
   - type: textarea
-    id: steps
     attributes:
       label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected behavior
     validations:
       required: true
 `;
@@ -192,50 +299,67 @@ body:
 function featureRequest() {
   return `name: Feature request
 description: Suggest an idea
+title: "[Feature]: "
 labels: ["enhancement"]
 body:
   - type: textarea
-    id: problem
     attributes:
-      label: What problem would this solve?
+      label: Is your feature request related to a problem?
     validations:
       required: true
   - type: textarea
-    id: idea
     attributes:
-      label: What would you like to see?
+      label: Describe the solution you'd like
     validations:
       required: true
+  - type: textarea
+    attributes:
+      label: Additional context
 `;
 }
 
-function ci(pkg) {
+function ci(pkg, project) {
+  const isNode = project
+    ? ["javascript", "typescript"].includes(project.primary)
+    : Boolean(pkg);
+
+  if (!isNode) return null;
   const lines = [
     "name: CI",
     "",
     "on:",
     "  push:",
-    "    branches: [main]",
     "  pull_request:",
     "",
     "jobs:",
     "  build:",
     "    runs-on: ubuntu-latest",
     "    steps:",
-    "      - uses: actions/checkout@v4",
-    "      - uses: actions/setup-node@v4",
-    "        with:",
-    "          node-version: lts/*",
-    "      - run: npm install",
+    "      - name: Checkout repository",
+    "        uses: actions/checkout@v4",
   ];
 
-  if (hasRealTest(pkg)) {
-    lines.push("      - run: npm test");
+  if (isNode) {
+    lines.push(
+      "",
+      "      - name: Setup Node.js",
+      "        uses: actions/setup-node@v4",
+      "        with:",
+      "          node-version: 20",
+      "          cache: npm",
+      "",
+      "      - name: Install dependencies",
+      "        run: npm install"
+    );
+
+    if (hasRealTest(pkg)) {
+      lines.push("", "      - name: Run tests", "        run: npm test");
+    }
   }
 
-  lines.push("");
-  return lines.join("\n");
+  return lines.join("\n") + "\n";
 }
+
 module.exports = {
   contributing,
   gitignore,
