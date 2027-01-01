@@ -1,6 +1,9 @@
 
+const fs = require("fs");
+
 function hasRealTest(pkg) {
   const testScript = pkg?.scripts?.test;
+
   return Boolean(
     testScript &&
     !testScript.includes('echo "Error: no test specified"')
@@ -9,10 +12,8 @@ function hasRealTest(pkg) {
 
 function contributing(pkg, project) {
   const isNode = project
-  ? project.primary === "javascript"
-  : Boolean(pkg);
-
-const isTypeScript = project?.primary === "typescript";
+    ? ["javascript", "typescript"].includes(project.primary)
+    : Boolean(pkg);
 
   const lines = [
     "# Contributing",
@@ -29,9 +30,16 @@ const isTypeScript = project?.primary === "typescript";
     "",
   ];
 
-  if (isNode || isTypeScript) {
-  lines.push("Install dependencies:", "", "```bash", "npm install", "```", "");
-  }else {
+  if (isNode) {
+    lines.push(
+      "Install dependencies:",
+      "",
+      "```bash",
+      "npm install",
+      "```",
+      ""
+    );
+  } else {
     lines.push(
       "Follow the setup instructions for this project's language and tools.",
       ""
@@ -50,8 +58,15 @@ const isTypeScript = project?.primary === "typescript";
     ""
   );
 
-  if ((isNode || isTypeScript) && hasRealTest(pkg)) {
-    lines.push("Run the tests:", "", "```bash", "npm test", "```", "");
+  if (isNode && hasRealTest(pkg)) {
+    lines.push(
+      "Run the tests:",
+      "",
+      "```bash",
+      "npm test",
+      "```",
+      ""
+    );
   } else {
     lines.push(
       "Run the project's relevant tests before submitting your changes.",
@@ -75,6 +90,7 @@ function gitignore(pkg, project) {
   const isNode = project
     ? ["javascript", "typescript"].includes(project.primary)
     : Boolean(pkg);
+
   const lines = [
     "# Environment",
     ".env",
@@ -177,11 +193,13 @@ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
 }
 
 function readme(pkg, project) {
-  const isNode = project
-    ? project.primary === "javascript"
-    : Boolean(pkg);
+  const isNode = ["javascript", "typescript"].includes(project?.primary) ||
+    (!project && Boolean(pkg));
 
-  const isTypeScript = project?.primary === "typescript";
+  const isPython = project?.primary === "python";
+  const frameworks = project?.frameworks || [];
+  const scripts = pkg?.scripts || {};
+
   const name = pkg?.name || "my-project";
   const description =
     pkg?.description || "Describe what this project does.";
@@ -191,12 +209,83 @@ function readme(pkg, project) {
     "",
     description,
     "",
-    "## Installation",
-    "",
   ];
 
-  if (isNode || isTypeScript) {
-    lines.push("```bash", "npm install", "```", "");
+  const frameworkNames = {
+    nextjs: "Next.js",
+    react: "React",
+    express: "Express",
+    vue: "Vue",
+    angular: "Angular",
+    svelte: "Svelte",
+    nestjs: "NestJS",
+    nuxt: "Nuxt",
+    django: "Django",
+    flask: "Flask",
+    fastapi: "FastAPI",
+  };
+
+  const detectedFrameworks = frameworks
+    .map((framework) => frameworkNames[framework])
+    .filter(Boolean);
+
+  if (detectedFrameworks.length > 0) {
+    lines.push(
+      "## Framework",
+      "",
+      `This project uses ${detectedFrameworks.join(", ")}.`,
+      ""
+    );
+  }
+
+  lines.push("## Installation", "");
+
+  if (isNode) {
+    lines.push(
+      "```bash",
+      "npm install",
+      "```",
+      ""
+    );
+  } else if (isPython) {
+    lines.push(
+      "Create and activate a virtual environment:",
+      "",
+      "```bash",
+      "python -m venv .venv",
+      "```",
+      ""
+    );
+
+    if (fs.existsSync("requirements.txt")) {
+      lines.push(
+        "Install dependencies:",
+        "",
+        "```bash",
+        "python -m pip install -r requirements.txt",
+        "```",
+        ""
+      );
+    } else if (fs.existsSync("pyproject.toml")) {
+      lines.push(
+        "Install the project and its dependencies using the package manager configured in pyproject.toml.",
+        ""
+      );
+    } else if (fs.existsSync("Pipfile")) {
+      lines.push(
+        "Install dependencies using Pipenv:",
+        "",
+        "```bash",
+        "pipenv install",
+        "```",
+        ""
+      );
+    } else {
+      lines.push(
+        "Add the Python dependencies and installation instructions for this project.",
+        ""
+      );
+    }
   } else {
     lines.push(
       "Add the installation instructions for this project here.",
@@ -204,26 +293,103 @@ function readme(pkg, project) {
     );
   }
 
-  const runScript = pkg?.scripts?.dev
-    ? "npm run dev"
-    : pkg?.scripts?.start
-      ? "npm start"
-      : null;
-
-  if (runScript) {
-    lines.push("## Usage", "", "```bash", runScript, "```", "");
-  } else if (!isNode) {
+  if (
+    isPython &&
+    frameworks.includes("django") &&
+    fs.existsSync("manage.py")
+  ) {
     lines.push(
       "## Usage",
       "",
-      "Add instructions explaining how to use or run this project.",
+      "Start the development server:",
+      "",
+      "```bash",
+      "python manage.py runserver",
+      "```",
+      ""
+    );
+  } else if (isPython && frameworks.includes("flask")) {
+    lines.push(
+      "## Usage",
+      "",
+      "Start the development server (adjust the module name if needed):",
+      "",
+      "```bash",
+      "flask --app app run",
+      "```",
+      ""
+    );
+  } else if (isPython && frameworks.includes("fastapi")) {
+    lines.push(
+      "## Usage",
+      "",
+      "Start the development server (adjust the module name if needed):",
+      "",
+      "```bash",
+      "fastapi dev main.py",
+      "```",
+      ""
+    );
+  } else if (isNode && (scripts.dev || scripts.start)) {
+    lines.push("## Usage", "");
+
+    if (frameworks.includes("express") || frameworks.includes("nestjs")) {
+      lines.push("Start the application server:");
+    } else if (frameworks.includes("nextjs")) {
+      lines.push("Start the development server:");
+    } else {
+      lines.push("Start the application:");
+    }
+
+    lines.push(
+      "",
+      "```bash",
+      scripts.dev ? "npm run dev" : "npm start",
+      "```",
       ""
     );
   }
 
-  if ((isNode || isTypeScript) && hasRealTest(pkg)) {
-    lines.push("## Tests", "", "```bash", "npm test", "```", "");
-  } else if (!isNode && !isTypeScript) {
+  if (isNode && scripts.build) {
+    lines.push(
+      "## Build",
+      "",
+      "```bash",
+      "npm run build",
+      "```",
+      ""
+    );
+  }
+
+  if (
+    isNode &&
+    frameworks.includes("nextjs") &&
+    scripts.start &&
+    scripts.build
+  ) {
+    lines.push(
+      "## Production",
+      "",
+      "Build and start the production server:",
+      "",
+      "```bash",
+      "npm run build",
+      "npm start",
+      "```",
+      ""
+    );
+  }
+
+  if (isNode && hasRealTest(pkg)) {
+    lines.push(
+      "## Tests",
+      "",
+      "```bash",
+      "npm test",
+      "```",
+      ""
+    );
+  } else if (!isPython && !isNode) {
     lines.push(
       "## Tests",
       "",
@@ -324,6 +490,7 @@ function ci(pkg, project) {
     : Boolean(pkg);
 
   if (!isNode) return null;
+
   const lines = [
     "name: CI",
     "",
@@ -339,22 +506,24 @@ function ci(pkg, project) {
     "        uses: actions/checkout@v4",
   ];
 
-  if (isNode) {
+  lines.push(
+    "",
+    "      - name: Setup Node.js",
+    "        uses: actions/setup-node@v4",
+    "        with:",
+    "          node-version: 20",
+    "          cache: npm",
+    "",
+    "      - name: Install dependencies",
+    "        run: npm install"
+  );
+
+  if (hasRealTest(pkg)) {
     lines.push(
       "",
-      "      - name: Setup Node.js",
-      "        uses: actions/setup-node@v4",
-      "        with:",
-      "          node-version: 20",
-      "          cache: npm",
-      "",
-      "      - name: Install dependencies",
-      "        run: npm install"
+      "      - name: Run tests",
+      "        run: npm test"
     );
-
-    if (hasRealTest(pkg)) {
-      lines.push("", "      - name: Run tests", "        run: npm test");
-    }
   }
 
   return lines.join("\n") + "\n";

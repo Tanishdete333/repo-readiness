@@ -52,3 +52,53 @@ test("pull request template includes contributor guidance", () => {
   assert.ok(template.includes("I have tested my changes."));
   assert.ok(template.includes("updated the documentation"));
 });
+
+test("Next.js README includes framework-specific instructions", () => {
+  const text = readme(
+    {
+      name: "next-demo",
+      scripts: {
+        dev: "next dev",
+        build: "next build",
+        start: "next start",
+      },
+    },
+    {
+      primary: "javascript",
+      frameworks: ["nextjs", "react"],
+    }
+  );
+
+  assert.ok(text.includes("Next.js"));
+  assert.ok(text.includes("npm run dev"));
+  assert.ok(text.includes("npm run build"));
+  assert.ok(text.includes("npm start"));
+});
+
+test("Express README identifies the Express framework", () => {
+  const text = readme(
+    {
+      name: "api-demo",
+      scripts: { start: "node server.js" },
+    },
+    {
+      primary: "javascript",
+      frameworks: ["express"],
+    }
+  );
+
+  assert.ok(text.includes("Express"));
+});
+
+test("Django README identifies the Django framework", () => {
+  const text = readme(
+    { name: "django-demo" },
+    {
+      primary: "python",
+      frameworks: ["django"],
+    }
+  );
+
+  assert.ok(text.includes("Django"));
+  assert.ok(text.includes("python"));
+});
