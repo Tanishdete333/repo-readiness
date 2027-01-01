@@ -253,7 +253,7 @@ test("pull request template without checklist loses four points", () => {
 
 // PROJECT SCORING tests
 
-test("CI is not applicable to Python projects and does not reduce their score", () => {
+test("CI is applicable to Python projects", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rr-"));
   const original = process.cwd();
 
@@ -288,19 +288,15 @@ Describe expected behavior.
     fs.writeFileSync("CONTRIBUTING.md", completeContributing);
     fs.writeFileSync("CODE_OF_CONDUCT.md", completeCodeOfConduct);
     fs.writeFileSync("SECURITY.md", completeSecurity);
-    fs.writeFileSync(
-      ".github/PULL_REQUEST_TEMPLATE.md",
-      completePullRequest
-    );
+    fs.writeFileSync(".github/PULL_REQUEST_TEMPLATE.md", completePullRequest);
     fs.writeFileSync(".gitignore", "node_modules/\n");
 
-    const { score, results } = runChecks({ primary: "python" });
+    const { results } = runChecks({ primary: "python" });
 
     const ci = results.find((result) => result.check.id === "ci");
 
-    assert.strictEqual(ci.notApplicable, true);
-    assert.strictEqual(ci.possiblePoints, 0);
-    assert.strictEqual(score, 100);
+    assert.strictEqual(ci.notApplicable, undefined);
+    assert.strictEqual(ci.possiblePoints, 10);
   } finally {
     process.chdir(original);
     fs.rmSync(dir, { recursive: true, force: true });

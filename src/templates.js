@@ -1,6 +1,6 @@
 
 const fs = require("fs");
-
+const path = require("path");
 function hasRealTest(pkg) {
   const testScript = pkg?.scripts?.test;
 
@@ -484,12 +484,19 @@ body:
 `;
 }
 
-function ci(pkg, project) {
-  const isNode = project
-    ? ["javascript", "typescript"].includes(project.primary)
-    : Boolean(pkg);
 
-  if (!isNode) return null;
+function ci(pkg, project) {
+  const primary = project?.primary || (pkg ? "javascript" : "unknown");
+  const root = process.cwd();
+  const has = (file) => fs.existsSync(path.join(root, file));
+
+  const read = (file) => {
+    try {
+      return fs.readFileSync(path.join(root, file), "utf8");
+    } catch {
+      return "";
+    }
+  };
 
   const lines = [
     "name: CI",
@@ -506,28 +513,192 @@ function ci(pkg, project) {
     "        uses: actions/checkout@v4",
   ];
 
-  lines.push(
-    "",
-    "      - name: Setup Node.js",
-    "        uses: actions/setup-node@v4",
-    "        with:",
-    "          node-version: 20",
-    "          cache: npm",
-    "",
-    "      - name: Install dependencies",
-    "        run: npm install"
-  );
+  if (["javascript", "typescript"].includes(primary)) {
+    if (!pkg) return null;
 
-  if (hasRealTest(pkg)) {
     lines.push(
       "",
-      "      - name: Run tests",
-      "        run: npm test"
+      "      - name: Setup Node.js",
+      "        uses: actions/setup-node@v4",
+      "        with:",
+      "          node-version: 20",
+      "",
+      "      - name: Install dependencies",
+      "        run: npm install"
     );
+
+    if (hasRealTest(pkg)) {
+      lines.push(
+        "",
+        "      - name: Run tests",
+        "        run: npm test"
+      );
+    }
+
+    if (pkg.scripts?.build) {
+      lines.push(
+        "",
+        "      - name: Build project",
+        "        run: npm run build"
+      );
+    }
+  } else if (primary === "python") {
+    lines.push(
+      "",
+      "      - name: Setup Python",
+      "        uses: actions/setup-python@v5",
+      "        with:",
+      "          python-version: '3.x'"
+    );
+
+    if (has("requirements.txt")) {
+      lines.push(
+        "",
+        "      - name: Install dependencies",
+        "        run: |",
+        "          python -m pip install --upgrade pip",
+        "          pip install -r requirements.txt"
+      );
+    } else if (has("pyproject.toml")) {
+      const pyproject = read("pyproject.toml");
+
+      if (/\[build-system\]/.test(pyproject)) {
+        lines.push(
+          "",
+          "      - name: Install dependencies",
+          "        run: pip install -e ."
+        );
+      }
+    }
+
+    const hasPythonTests =
+      has("pytest.ini") ||
+      has("tox.ini") ||
+      has("tests") ||
+      fs.readdirSync(root).some((file) =>
+        /^test_.*\.py$/.test(file)
+      );
+
+    if (hasPythonTests) {
+      lines.push(
+        "",
+        "      - name: Run tests",
+        "        run: pytest"
+      );
+    }
+  } else if (primary === "php") {
+    if (!has("composer.json")) return null;
+
+    const composer = JSON.parse(read("composer.json") || "{}");
+
+    lines.push(
+      "",
+      "      - name: Setup PHP",
+      "        uses: shivammathur/setup-php@v2",
+      "        with:",
+      "          php-version: '8.3'",
+      "",
+      "      - name: Install dependencies",
+      "        run: composer install --no-interaction --prefer-dist"
+    );
+
+    if (
+      composer.scripts?.test ||
+      has("phpunit.xml") ||
+      has("phpunit.xml.dist")
+    ) {
+      lines.push(
+        "",
+        "      - name: Run tests",
+        "        run: composer test"
+      );
+    }
+  } else if (primary === "java") {
+    lines.push(
+      "",
+      "      - name: Setup Java",
+      "        uses: actions/setup-java@v4",
+      "        with:",
+      "          distribution: temurin",
+      "          java-version: '21'"
+    );
+
+    if (has("pom.xml")) {
+      const command = has("mvnw")
+        ? "./mvnw"
+        : "mvn";
+
+      lines.push(
+        "",
+        "      - name: Build and test",
+        `        run: ${command} -B verify`
+      );
+    } else if (has("gradlew") || has("build.gradle") || has("build.gradle.kts")) {
+      const command = has("gradlew")
+        ? "./gradlew"
+        : "gradle";
+
+      lines.push(
+        "",
+        "      - name: Build and test",
+        `        run: ${command} build`
+      );
+    } else {
+      return null;
+    }
+  } else if (primary === "rust") {
+    if (!has("Cargo.toml")) return null;
+
+    lines.push(
+      "",
+      "      - name: Setup Rust",
+      "        uses: dtolnay/rust-toolchain@stable",
+      "",
+      "      - name: Build",
+      "        run: cargo build --verbose",
+      "",
+      "      - name: Run tests",
+      "        run: cargo test --verbose"
+    );
+  } else if (primary === "cpp") {
+    if (has("CMakeLists.txt")) {
+      lines.push(
+        "",
+        "      - name: Setup CMake",
+        "        uses: lukka/get-cmake@latest",
+        "",
+        "      - name: Configure",
+        "        run: cmake -S . -B build",
+        "",
+        "      - name: Build",
+        "        run: cmake --build build --config Release"
+      );
+
+      const cmake = read("CMakeLists.txt");
+
+      if (/enable_testing\s*\(|include\s*\(\s*CTest/i.test(cmake)) {
+        lines.push(
+          "",
+          "      - name: Run tests",
+          "        run: ctest --test-dir build --output-on-failure"
+        );
+      }
+    } else if (has("Makefile")) {
+      lines.push(
+        "",
+        "      - name: Build",
+        "        run: make"
+      );
+    } else {
+      return null;
+    }
+  } else {
+    return null;
   }
 
   return lines.join("\n") + "\n";
 }
+
 
 module.exports = {
   contributing,

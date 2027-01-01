@@ -255,10 +255,18 @@ function runChecks(project = detectProject()) {
   const results = [];
 
   for (const check of checks) {
-        if (
-      check.id === "ci" &&
-      !["javascript", "typescript"].includes(project.primary)
-    ) {
+       if (
+  check.id === "ci" &&
+  ![
+    "javascript",
+    "typescript",
+    "python",
+    "php",
+    "java",
+    "rust",
+    "cpp",
+  ].includes(project.primary)
+) {
       results.push({
         check,
         passed: true,
