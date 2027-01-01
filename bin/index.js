@@ -76,6 +76,11 @@ if (!command || command === "help" || args.includes("--help")) {
     console.log(JSON.stringify(output, null, 2));
   } else {
     console.log("Project type:", project.primary);
+
+    if (project.frameworks.length > 0) {
+      console.log("Frameworks:", project.frameworks.join(", "));
+    }
+
     console.log("");
 
     for (const result of results) {

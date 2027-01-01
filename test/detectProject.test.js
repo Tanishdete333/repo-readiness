@@ -83,3 +83,75 @@ test("returns unknown for an unrecognized repository", () => {
     assert.deepStrictEqual(result.types, []);
   });
 });
+
+
+test("detects React and Next.js frameworks", () => {
+  testProject({
+    "package.json": JSON.stringify({
+      dependencies: {
+        next: "^15.0.0",
+        react: "^19.0.0",
+      },
+    }),
+  }, (result) => {
+    assert.ok(result.frameworks.includes("nextjs"));
+    assert.ok(result.frameworks.includes("react"));
+  });
+});
+
+test("detects Express framework", () => {
+  testProject({
+    "package.json": JSON.stringify({
+      dependencies: {
+        express: "^5.0.0",
+      },
+    }),
+  }, (result) => {
+    assert.ok(result.frameworks.includes("express"));
+  });
+});
+
+test("detects Python frameworks", () => {
+  testProject({
+    "requirements.txt": "django\nflask\nfastapi\n",
+  }, (result) => {
+    assert.ok(result.frameworks.includes("django"));
+    assert.ok(result.frameworks.includes("flask"));
+    assert.ok(result.frameworks.includes("fastapi"));
+  });
+});
+
+test("returns an empty frameworks array when no framework is detected", () => {
+  testProject({
+    "package.json": "{}",
+  }, (result) => {
+    assert.deepStrictEqual(result.frameworks, []);
+  });
+});
+
+
+const jsFrameworks = [
+  ["Vue", "vue"],
+  ["Angular", "@angular/core"],
+  ["Svelte", "svelte"],
+  ["NestJS", "@nestjs/core"],
+  ["Nuxt", "nuxt"],
+];
+
+for (const [name, dependency] of jsFrameworks) {
+  test(`detects ${name} framework`, () => {
+    testProject({
+      "package.json": JSON.stringify({
+        dependencies: {
+          [dependency]: "^1.0.0",
+        },
+      }),
+    }, (result) => {
+      assert.ok(result.frameworks.includes(
+        name === "NestJS" ? "nestjs" :
+        name === "Angular" ? "angular" :
+        name.toLowerCase()
+      ));
+    });
+  });
+}
