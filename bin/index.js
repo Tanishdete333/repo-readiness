@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 
 const { fileExists } = require("../src/fileExists");
 const { detectProject } = require("../src/detectProject");

@@ -1,6 +1,6 @@
 {
   "name": "repo-readiness",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Check how ready your repo is for contributors, then generate the missing files.",
   "bin": {
     "repo-readiness": "bin/index.js"
