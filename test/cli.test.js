@@ -188,3 +188,13 @@ test("human-readable output identifies inapplicable checks", () => {
 
   assert.match(result.stdout, /N\/A/);
 });
+test("init does not generate a duplicate LICENSE when LICENSE.txt exists", () => {
+  const result = runCLI(
+    { "index.html": "<h1>Hello</h1>", "LICENSE.txt": "MIT License" },
+    ["init", "--dry-run"]
+  );
+
+  assert.match(result.stdout, /skipped LICENSE \(already exists\)/);
+  assert.doesNotMatch(result.stdout, /would create LICENSE/);
+  assert.equal(result.status, 0);
+});

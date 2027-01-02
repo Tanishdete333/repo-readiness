@@ -601,7 +601,7 @@ test("empty gitignore receives zero points", () => {
 });
 
 test("gitignore with only one pattern receives partial points", () => {
-  testFile(".gitignore", "node_modules/", assessGitignore, 2);
+  testFile(".gitignore", "node_modules/", assessGitignore, 3);
 });
 
 test("complete Node.js gitignore receives ten points", () => {
@@ -691,7 +691,7 @@ build/
   );
 });
 
-test("gitignore without editor and operating system exclusions loses two points", () => {
+test("gitignore without editor and operating system exclusions loses one point", () => {
   testFile(
     ".gitignore",
     `
@@ -701,11 +701,11 @@ build/
 .env
 `,
     assessGitignore,
-    8
+    9
   );
 });
 
-test("gitignore without project-specific exclusions loses two points", () => {
+test("gitignore without project-specific exclusions loses three points", () => {
   testFile(
     ".gitignore",
     `
@@ -716,7 +716,7 @@ build/
 .vscode/
 `,
     assessGitignore,
-    8
+    7
   );
 });
 

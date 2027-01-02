@@ -396,7 +396,7 @@ function assessGitignore(relativePath, project = detectProject()) {
     ? projectRegex.test(content)
     : /node_modules|__pycache__|\.venv|vendor\/|target\/|\.cache/i.test(content);
 
-  if (hasProjectArtifacts) points += 2;
+  if (hasProjectArtifacts) points += 3;
 
   if (
     /(^|\/)(dist|build|coverage|out|target|release|debug)\/?/im.test(content) ||
@@ -409,7 +409,7 @@ function assessGitignore(relativePath, project = detectProject()) {
 
   if (
     /\.DS_Store|Thumbs\.db|desktop\.ini|\.vscode|\.idea|\.swp|\.swo/i.test(content)
-  ) points += 2;
+  ) points += 1;
 
   return Math.min(points, 10);
 }

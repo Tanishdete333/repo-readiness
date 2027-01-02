@@ -154,7 +154,11 @@ if (!command || command === "help" || args.includes("--help")) {
       content: pullRequestTemplate(),
     },
     { path: "README.md", content: readme(pkg, project) },
-    { path: "LICENSE", content: license(pkg) },
+    {
+      path: "LICENSE",
+      existingFiles: ["LICENSE", "LICENSE.md", "LICENSE.txt"],
+      content: license(pkg),
+    },
     { path: "CODE_OF_CONDUCT.md", content: codeOfConduct(pkg) },
     {
       path: ".github/ISSUE_TEMPLATE/bug_report.yml",
@@ -170,7 +174,7 @@ if (!command || command === "help" || args.includes("--help")) {
   for (const file of files) {
     if (file.content === null) {
       console.log("skipped", file.path, "(not applicable)");
-    } else if (fileExists(file.path)) {
+    } else if ((file.existingFiles || [file.path]).some(fileExists)) {
       console.log("skipped", file.path, "(already exists)");
     } else if (dryRun) {
       console.log("would create", file.path);
