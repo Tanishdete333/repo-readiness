@@ -1,75 +1,184 @@
-# repo-readiness
+# Repo Readiness
 
-Check how ready your repo is for contributors, then generate the missing files.
+**Check how ready your repository is for contributors, then generate the missing files.**
 
+Repo Readiness is a Node.js CLI tool that evaluates your repository's contributor-readiness, identifies missing project documentation and configuration, and generates useful starter files.
 
+It supports multiple programming languages and frameworks, with project-aware scoring and CI workflow generation.
 
-## Why
+## Features
 
-New contributors leave when a repo has no README, license, contributing guide or templates. `repo-readiness` scores your repo, shows what's missing, and can create the missing files, filled in from your own `package.json` (real name, real scripts). It never overwrites a file you already have.
+- Detects JavaScript, TypeScript, Python, PHP, Java, Rust, C++, and web projects.
+- Detects popular frameworks such as React, Next.js, Express, Vue, Angular, Svelte, NestJS, Nuxt, Django, Flask, and FastAPI.
+- Scores repository documentation and configuration.
+- Identifies missing or incomplete files.
+- Generates project-specific starter files.
+- Generates CI workflows for supported project types.
+- Supports JSON output for automation.
+- Supports dry-run previews.
+- Skips files that already exist instead of overwriting them.
 
-## Quick start
+## Requirements
+
+- Node.js 18 or later
+- npm (included with Node.js)
+
+## Quick Start
+
+You don't need to install Repo Readiness globally.
+
+Navigate to your project directory and run:
 
 ```bash
 npx repo-readiness check
+```
+
+Preview the files that could be generated:
+
+```bash
 npx repo-readiness init --dry-run
+```
+
+Generate the missing files:
+
+```bash
 npx repo-readiness init
 ```
 
-## Install
+## Installation
 
-You don't have to install it. Use `npx`, or install it globally:
+### Run with npx
+
+```bash
+npx repo-readiness check
+```
+
+### Install globally
 
 ```bash
 npm install -g repo-readiness
 ```
 
-## What it checks
+Then use:
 
-README, LICENSE, contributing guide, code of conduct, security policy, issue templates, pull request template, CI workflow and `.gitignore`.
-
-It also warns about a few common problems: a placeholder README, a README with no install instructions or code block, and a `.env` file that is not in `.gitignore`.
-
-## Example
-
-```text
-✓ README
-✗ LICENSE - Add a LICENSE file so others know how they can use your code.
-✗ Contributing guide - Add CONTRIBUTING.md explaining how to set up and submit changes.
-...
-
-Score: 22/100
+```bash
+repo-readiness check
 ```
 
 ## Commands
 
-| Command | What it does |
+| Command | Description |
 |---|---|
-| `repo-readiness check` | Scores your repo and lists what's missing |
-| `repo-readiness check --json` | Same, as JSON |
-| `repo-readiness init` | Creates the missing files |
-| `repo-readiness init --dry-run` | Shows what would be created, writes nothing |
+| `repo-readiness check` | Checks and scores the current repository |
+| `repo-readiness check --json` | Returns structured JSON results |
+| `repo-readiness init` | Generates missing starter files |
+| `repo-readiness init --dry-run` | Previews file generation without writing |
+| `repo-readiness --help` | Displays CLI usage information |
 
-## Use it in CI
+## What Does It Check?
 
-`check` exits with code 1 when the score is below 70, so it can fail a build:
+Repo Readiness evaluates the following areas:
+
+- README
+- LICENSE
+- CONTRIBUTING.md
+- CODE_OF_CONDUCT.md
+- SECURITY.md
+- GitHub issue templates
+- Pull request template
+- CI workflow
+- .gitignore
+
+It also checks for common problems, including placeholder README content, missing installation instructions, and environment files that are not properly ignored.
+
+## Scoring
+
+Each applicable check contributes points to the repository's readiness score.
+
+The final score is normalized to a scale of 0–100.
+
+Checks that do not apply to a project are excluded from the applicable-points denominator.
+
+A score of **70 or higher** is considered passing.
+
+The CLI exits with:
+- `0` when the score is 70 or higher.
+- `1` when the score is below 70.
+
+This makes Repo Readiness suitable for use in automated workflows.
+
+## File Generation
+
+The `init` command can generate up to 10 starter files:
+
+```text
+CONTRIBUTING.md
+SECURITY.md
+.gitignore
+README.md
+LICENSE
+CODE_OF_CONDUCT.md
+.github/
+├── PULL_REQUEST_TEMPLATE.md
+├── ISSUE_TEMPLATE/
+│   ├── bug_report.yml
+│   └── feature_request.yml
+└── workflows/
+    └── ci.yml
+```
+
+Generated content is tailored using detected project information and available package metadata.
+
+**Important behaviour:**
+- Existing files are skipped.
+- Files that are not applicable to a project are skipped.
+- `--dry-run` previews changes without creating files.
+- Generated files are starter drafts and should be reviewed before committing.
+
+## JSON Output
+
+For scripts and automation, use:
+
+```bash
+repo-readiness check --json
+```
+
+The JSON output includes:
+- Overall score
+- Detected project information
+- Frameworks
+- Individual check results
+- Passed, incomplete, and not-applicable statuses
+- Earned and possible points
+- Warnings
+
+## Use in GitHub Actions
+
+You can use Repo Readiness as a CI check:
 
 ```yaml
-- run: npx repo-readiness check
+- name: Check repository readiness
+  run: npx repo-readiness check
 ```
+
+The command exits with code `1` if the score is below 70, allowing your workflow to enforce a minimum readiness score.
 
 ## Limitations
 
-- It only checks local files. It does not call the GitHub API.
-- It only looks at the folder you run it in, not subfolders.
-- `init` reads `package.json`, so it currently supports Node projects.
-- It checks that files exist, not that they are good.
-- Generated files are drafts. Read them before committing. The generated `SECURITY.md` assumes GitHub's private vulnerability reporting is turned on.
+- Checks are performed on local repository files.
+- The tool does not currently use the GitHub API.
+- It evaluates the directory in which the command is executed, not every nested repository.
+- Detection relies on recognizable project files and configuration.
+- File checks cannot guarantee the quality of every document.
+- Generated files are starter templates, not fully customized project policies.
+- Review generated files before committing them.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions, bug reports, and feature suggestions are welcome.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
 ## License
 
-MIT
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
